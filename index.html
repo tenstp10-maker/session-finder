@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday training tool, coach-direct
+   IDEA the MSO session slide: blue panels, red keyline, weight area / turf area
+   PICTURE the generated session card itself, drawn large beside the survey
+   COLOUR navy ground band, session blue panels, signal red keyline, turf green for conditioning
+   TYPE Barlow Condensed (scoreboard) + Barlow
+   LAYOUT survey column left, session card right; phone: survey then card */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0a1020);--panel:light-dark(#ffffff,#121a2e);--ink:light-dark(#0d1626,#e8edf6);--mute:light-dark(#566176,#9aa6bb);--line:light-dark(#d8dee8,#26314a);--navy:#0c2340;--blue:light-dark(#1d5f8f,#2a6fa3);--blue2:light-dark(#e7f0f8,#16263f);--red:#d6202b;--turf:light-dark(#1f7a3f,#3fae66);--turf2:light-dark(#e8f4ec,#12261a);--warn:light-dark(#fff4e0,#2b2110);--warnk:light-dark(#8a5300,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:18px max(4vw,16px) 0;border-bottom:4px solid var(--red)}
+.top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,5vw,46px)}
+.top p{margin:4px 0 0;color:#b9c6da;font-size:15px}
+.tabs{display:flex;gap:4px}
+.tabs button{background:transparent;border:0;border-radius:8px 8px 0 0;padding:10px 16px;min-height:44px;color:#c9d4e6;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+  <div class="row">
+    <div><h1>Session Finder</h1><p>Answer the survey, get the session, built from your team's training packets.</p></div>
+    <div class="tabs" role="tablist"><button id="tab-plan" role="tab" aria-selected="true">Plan builder</button><button id="tab-lib" role="tab" aria-selected="false">Search library</button></div>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.survey{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:18px}
+@media(min-width:861px){.survey{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.q h3{font-size:20px;margin-bottom:8px}
+.q .hint{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer;font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.sm{padding:6px 10px;min-height:36px;font-size:14px}
+.inj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:6px 9px;min-height:36px;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button.cur[aria-pressed=true]{background:var(--red)}
+</style>
+<main class="wrap" id="view-plan">
+  <div class="grid">
+    <form class="survey" id="survey" aria-label="Session survey">
+      <div class="q"><h3>What do you need?</h3><div class="chips" data-key="span"></div></div>
+      <div class="q"><h3>Season phase</h3><div class="chips" data-key="phase"></div></div>
+      <div class="q" id="q-md"><h3>Where is today in the game week?</h3><div class="chips" data-key="md"></div></div>
+      <div class="q" id="q-games"><h3>Game days this week</h3><p class="hint">Pick every match day. Leave empty for a week with no games.</p><div class="chips" data-key="games"></div></div>
+      <div class="q"><h3>Goal</h3><div class="chips" data-key="goal"></div></div>
+      <div class="q"><h3>Time per session</h3><div class="chips" data-key="time"></div></div>
+      <div class="q"><h3>Equipment you have</h3><div class="chips" data-key="preset" style="margin-bottom:8px"></div><div class="chips" data-key="equip"></div></div>
+      <div class="q"><h3>Injury-prone areas</h3><p class="hint">Prone adds prehab work. Current removes exercises that load that area.</p><div class="inj" id="inj"></div></div>
+      <div class="q"><h3>Imbalances</h3><div class="chips" data-key="imb"></div></div>
+    </form>
+    <section id="out" aria-live="polite"></section>
+  </div>
+</main>
+
+<style>
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+.ph h2{font-size:clamp(28px,4vw,40px)}
+.ph .meta{color:var(--mute);font-size:15px}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.warn{background:var(--warn);color:var(--warnk);border-radius:10px;padding:10px 14px;font-size:15px;margin-bottom:12px}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:12px}
+.days button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;min-width:84px;text-align:left;cursor:pointer;min-height:56px}
+.days button b{display:block;font-family:"Barlow Condensed";font-size:18px}
+.days button span{font-size:13px;color:var(--mute)}
+.days button[aria-selected=true]{border-color:var(--blue);box-shadow:inset 0 -4px 0 var(--red)}
+.weeks{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card .hd{background:var(--blue);color:#fff;padding:16px 18px;border:3px solid var(--red);border-radius:14px 14px 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-end}
+.card .hd h3{font-size:clamp(26px,3.4vw,34px)}
+.card .hd .tag{font-family:"Barlow Condensed";font-size:20px;background:#fff;color:var(--navy);padding:2px 10px;border-radius:6px;white-space:nowrap}
+.card .sub{padding:10px 18px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 16px}
+.card .sub b{color:var(--ink);font-weight:600}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;padding:16px 18px}
+.blk{border:2px solid var(--red);border-radius:10px;overflow:hidden;background:var(--blue2)}
+.blk h4{margin:0;padding:8px 12px;font:600 18px "Barlow Condensed";background:var(--blue);color:#fff;display:flex;justify-content:space-between;gap:8px}
+.blk h4 span{font-weight:600;opacity:.85;white-space:nowrap}
+.blk.cond{border-color:var(--turf);background:var(--turf2)}
+.blk.cond h4{background:var(--turf)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 12px;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}
+.ex .nm{font-weight:600}
+.ex .ds{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.ex .src{grid-column:1/-1;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.why{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12px;color:var(--ink)}
+.swap{border:0;background:none;color:var(--blue);font-weight:600;font-size:13px;cursor:pointer;padding:4px 0;min-height:28px;text-decoration:underline}
+.rest{padding:28px 18px;font-size:17px}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+
+<style>
+.lib{display:flex;flex-direction:column;gap:12px}
+.lib .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lib input[type=search]{flex:1 1 260px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+.lib select{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.li .k{font-size:13px;color:var(--mute)}
+.li .t{font-weight:600}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:var(--blue2);margin-right:4px}
+</style>
+<main class="wrap" id="view-lib" hidden>
+  <div class="lib">
+    <h2 style="font-size:34px">Search the library</h2>
+    <div class="bar">
+      <input type="search" id="lq" placeholder="Search exercises, runs, sessions… e.g. nordic, groin, sprint" aria-label="Search">
+      <select id="lr" aria-label="Region"><option value="">All regions</option><option value="L">Lower body</option><option value="U">Upper body</option><option value="C">Core</option><option value="T">Total body</option><option value="R">Runs</option></select>
+      <select id="le" aria-label="Equipment"><option value="">Any equipment</option></select>
+      <select id="lp" aria-label="Protects"><option value="">Any focus</option></select>
+    </div>
+    <p class="k" id="lcount" style="margin:0;color:var(--mute);font-size:14px"></p>
+    <div class="libgrid" id="lgrid"></div>
+  </div>
+</main>
+
+<script>
+{
+/* ---------- Library (from the uploaded packets) ----------
+   e: equipment, l: loads (areas stressed), p: protects (prehab targets) */
+const EQ={bw:'Bodyweight',band:'Long bands',mband:'Mini bands',db:'Dumbbells / KBs',bb:'Barbell, rack & bench',tb:'Trap bar',cable:'Cable machine',bar:'Pull-up bar',box:'Box or bench',mb:'Med ball',ball:'Stability ball / TRX',lad:'Ladder / hurdles',field:'Field / track & cones'};
+const AREA={ham:'Hamstring',groin:'Groin / adductor',ankle:'Ankle',knee:'Knee',hip:'Hip / glute',back:'Low back',shoulder:'Shoulder'};
+const X={};
+const add=(id,n,r,e,d,s,l,p)=>X[id]={id,n,r,e:e?e.split(' '):[],d,s,l:l?l.split(' '):[],p:p?p.split(' '):[]};
+// lower strength
+add('tbdl','Trap Bar Deadlift','L','tb','4×6 moderate','12-Week Lift','back ham hip');
+add('bbsq','BB Back Squat, tempo 4-0-2','L','bb','10-5-5-5-5','8-Week Wave','knee back');
+add('bbrdl','BB Romanian Deadlift','L','bb','4×5','MSO Su23','ham back','ham');
+add('kickdl','DB Kickstand Deadlift','L','db','3×6ea','S/P/S Cycles','ham back','ham hip');
+add('rfe','DB RFE Split Squat, 3s down','L','db box','4×6ea','12-Week Lift','knee hip','knee hip');
+add('rfebw','Bulgarian RFE Split Squat','L','box','3×10ea','At-Home','knee','knee hip');
+add('bwss','Split Squat, tempo 2/2/X','L','bw','3×10ea','At-Home','knee','knee');
+add('kbss','KB Split Squat','L','db','3×8ea','8-Week Wave','knee','knee');
+add('stepup','High Box Step Ups','L','box db','3×10ea','8-Week Wave','knee','knee');
+add('skater','Skater Squat','L','bw','3×10ea','MSO Prep','knee','knee hip');
+add('pistol','Box Pistol Squat','L','box','2×10ea','MSO Prep','knee','knee');
+add('lungerow','DB Reverse Lunge Row','L','db','4×6ea','12-Week Lift','knee');
+add('walklunge','Walking Lunges','L','bw','3×10ea','12-Week Lift','knee');
+add('sidelungerow','DB Side Lunge Row','L','db','4×5ea','MSO Su23','groin','groin');
+add('cossack','Cossack Squat','L','bw','2×5ea','MSO Prep','groin','groin hip');
+add('sidelunge','Side Lunge','L','bw','2×10ea','UConn Stability','groin','groin');
+add('slrdl','KB 1-Leg RDL','L','db','2×5ea','MSO Prep','ham','ham ankle hip');
+add('slrdliso','Single-Leg RDL Iso, 5s hold','L','bw','2×5ea','UConn Stability','','ham ankle hip');
+add('nordic','Nordics, 5s down','L','bw','2×5','UConn Stability','ham','ham');
+add('ghcurl','Ball Glute-Ham Curl','L','ball','2×10','MSO Prep','ham','ham');
+add('copen','Copenhagens, 3s down / 3s up','L','box','2×5ea','UConn Stability','groin','groin');
+add('hipthrust','Hip Thrust, shoulders on bench','L','box','2×20','MSO Prep','hip','hip back');
+add('slbridge','Single-Leg Hip Bridge Iso','L','bw','2×20s ea','UConn Stability','','ham hip');
+add('mbhip','Mini-Band Hip Series: thrust / pulse squat / side steps','L','mband','2×20 / 20 / 10ea','MSO Prep','','hip knee');
+add('qphip','Mini-Band QP Hip ABD + Side Plank Leg Raise','L','mband','2×10ea','MSO Prep','','hip groin');
+add('ankle','Band Ankle Dorsiflexion','L','band','2×20ea','MSO Prep','','ankle');
+add('calf','Calf Raise + 10s Stretch','L','bw','2×10ea','MSO Prep','ankle','ankle');
+add('balrdl','Balance-Pad Single-Leg RDL','L','bw','2×10ea','MSO Prep','','ankle knee');
+add('warrior','Warrior 1 & 2 Iso','L','bw','2×20–40s ea','UConn Stability','','hip groin');
+add('squatiso','Squat Reach Iso','L','bw','2×20–60s','UConn Stability','knee','knee');
+// power & speed
+add('squatjump','Squat Jump','L','bw','4×6','12-Week Lift','knee ankle');
+add('sltuck','Single-Leg Tuck Jumps','L','bw','4×6ea','12-Week Lift','knee ankle');
+add('splitjump','Split Jumps','L','bw','4×6ea','12-Week Lift','knee');
+add('slbox','Box Jump, single-leg landing','L','box','4×6ea','12-Week Lift','knee ankle','knee ankle');
+add('pogos','Pogos','L','bw','5×20','8-Week Wave','ankle','ankle');
+add('broad','Broad Jump','L','bw','5×4','8-Week Wave','knee ham');
+add('hurdle','4-Hurdle Tuck Jumps','L','lad','3×4','S/P/S Cycles','knee ankle');
+add('sidebound','Side Bound','L','bw','4×6ea','MSO Su23','groin ankle','groin');
+add('stepjump','Step-Up Jumps','L','box','3×4ea','MSO Prep','knee');
+add('kbswing','KB Swings','L','db','2×20','MSO Prep','back ham');
+add('hksprint','Half-Kneeling Sprint Start, 10yd','L','field','4×2','MSO Su23','ham');
+add('hkside','Half-Kneeling Side Start, 5yd','L','field','4×2ea','MSO Su23','groin ham');
+add('accel','10yd Acceleration','L','field','2 × 90%','MSO Prep','ham');
+add('wallsnap','Wall Lean Triple Snap Switch','L','bw','2×6ea','MSO Prep','','ham');
+add('rope','Jump Rope','L','bw','2×30','MSO Prep','ankle','ankle');
+add('ladder','Ladder Series: ski / boxer / icky','L','lad','2 each','MSO Prep','ankle','ankle');
+add('reactive','Mini-Band Reactive: piston squat / bounce / side step / icky','L','mband','2×10–20','MSO Prep','','knee hip');
+add('sprintprep','Sprint Prep: band hamstring / band hip flexor / bench SL hip thrust','L','band box','10ea','MSO Prep','','ham hip');
+add('walkline','Hurdle Walk-the-Line: over / under','L','lad','5ea side','MSO Prep','','hip groin');
+// upper
+add('bench','BB Bench Press','U','bb','10-8-6-4-10','12-Week Lift','shoulder');
+add('dbbench','DB Bench Press','U','db box','4×8-6','8-Week Wave','shoulder');
+add('dbinc','DB Incline Press','U','db box','10-8-8-6','12-Week Lift','shoulder');
+add('rowpress','BB Row to Press','U','bb','10-8-8-6','12-Week Lift','shoulder back');
+add('pushup','Push Ups','U','bw','3×20','At-Home','shoulder');
+add('fepush','Feet-Elevated Push Ups','U','box','3×max','12-Week Lift','shoulder');
+add('plyopush','Plyo Push Up','U','bw','3×5','Morgan block','shoulder');
+add('pullup','Pull Ups','U','bar','4×6+','12-Week Lift','shoulder');
+add('latpd','Cable Lat Pulldown','U','cable','3×10','12-Week Lift');
+add('bentrow','BB Bent Row','U','bb','2×15','12-Week Lift','back');
+add('dbrow','DB 1-Arm Bent Row','U','db','5×10','12-Week Lift','','shoulder');
+add('seatrow','Cable Seated Row','U','cable','3×12','S/P/S Cycles','','shoulder');
+add('trxrow','TRX Squat Row','T','ball','2×10','MSO Prep','','shoulder');
+add('wallrow','Wall Scap Rows','U','bw','3×12','At-Home','','shoulder');
+add('facepull','Face Pulls','U','band','4×10','12-Week Lift','','shoulder');
+add('bandser','Band Shoulder Series: straight-arm pulldown / pull apart / face pull','U','band','2×10ea','MSO Prep','','shoulder');
+add('ytw','Prone Y-T-W','U','bw','3×8ea','At-Home','','shoulder');
+add('dbshp','DB Shoulder Press','U','db','4×8-6','8-Week Wave','shoulder');
+add('sideraise','DB Side Raise','U','db','2×15','12-Week Lift','shoulder');
+add('curlpress','DB Alt Curl to Press','U','db','3×10','12-Week Lift','shoulder');
+add('pushdown','Cable Tricep Pushdown','U','cable','2×15','12-Week Lift');
+add('dips','Dips','U','box','3 sets, 2 reps in reserve','8-Week Wave','shoulder');
+add('pikepush','Pike Push Up','U','bw','3×10','At-Home','shoulder');
+add('tripush','Side-Lying Tricep Push Ups','U','bw','3×10ea','At-Home');
+add('bentraise','DB Bent Raise','U','db','5×10','12-Week Lift','','shoulder');
+add('jerk','BB Push Jerk','T','bb','4×6','Morgan block','shoulder back knee');
+add('burpee','Squat Burpees','T','bw','3×12','At-Home');
+// core
+add('pvc','Cable PVC Series: kayak row / chop / OH side bend','C','cable','2×10ea','MSO Prep','','back');
+add('bandchop','Band Chop & Lift','C','band','2×10ea','MSO Prep','','back hip');
+add('pallof','Belly (Pallof) Press','C','band','2×30s ea','MSO Prep','','back');
+add('deadbug','Dead Bugs, 5s hold','C','bw','2×10ea','At-Home','','back');
+add('bodysaw','Plank Body Saw','C','bw','2×20','At-Home','','back shoulder');
+add('plank','Forearm Bridge','C','bw','2×30–60s','At-Home','','back');
+add('sidebridge','Side Bridge','C','bw','2×15–30s ea','At-Home','','back groin');
+add('birddog','Quadruped (bird dog)','C','bw','2×10ea','At-Home','','back');
+add('bear','Bear Crawl Hold','C','bw','2×30–60s','At-Home','','back shoulder');
+add('superman','Supermans, 10s hold + reps','C','bw','2×10s+8','At-Home','','back');
+add('wiper','90° Windshield Wipers','C','bw','2×16','At-Home','back');
+add('vups','Alternating V-Ups','C','bw','2×16','At-Home');
+add('dragonfly','Dragonfly','C','bw','2×10','At-Home','back');
+add('sbser','Stability Ball Series: bridge 4-way / circles / knee tucks','C','ball','2×8–10','At-Home','','ham back');
+add('rollout','Ab Rollout','C','ball','2×10','MSO Prep','back');
+add('mbpower','Med Ball Power: diagonal chop / wrap slam / side-step throw','C','mb','2×10ea','MSO Prep','back');
+add('hangcurl','Hanging Curl Up','C','bar','3×10','MSO Su23');
+add('sideleg','Side Plank Leg Raise','C','bw','2×10ea','At-Home','','groin hip');
+add('core100','Core 100s: 10 crunch variations × 10','C','bw','1 round','At-Home');
+add('mobflow','UConn Mobility Routine: down dog, cobra, child’s pose, SIJ rotation, deep lunge rotate, pigeon, knee extension, leg lowering','T','bw','1 round, 30s each','UConn Mobility','','hip ham back');
+
+// conditioning (runs)
+const RUNS={
+  easy:{n:'Aerobic Capacity: 3×10 min easy, walk 3 min',m:36,rpe:3,s:'UConn 1.3',l:[]},
+  mod:{n:'Aerobic Capacity: 30 min of 2 min moderate / 1 min walk',m:30,rpe:4,s:'UConn 1.1',l:[]},
+  long:{n:'Aerobic Capacity: 40 min of 3 min moderate / 1 min walk',m:40,rpe:4,s:'UConn 3.1',l:[]},
+  mix:{n:'Aerobic Capacity: 30 min of 1 min easy / 1 min mod-hard / 1 min walk',m:30,rpe:5,s:'UConn 5.1',l:[]},
+  ap:{n:'Aerobic Power: 6×4 min hard, walk 3 min',m:39,rpe:7,s:'UConn 5.3 · Spring Break',l:['ham']},
+  vh:{n:'Aerobic Power: 20 min of 1 min very hard / 1 min walk',m:20,rpe:7,s:'UConn 7.1',l:['ham']},
+  tempo:{n:'Tempo: 100m in 20s, walk 100m in 40s · 4 reps × 4 series, 3 min between',m:25,rpe:6,s:'UConn 9.3',l:['ham']},
+  rsab:{n:'Repeated Sprint: 40yd build-up ×10, one every 45s',m:8,rpe:6,s:'UConn 4.2',l:['ham']},
+  rsam:{n:'Repeated Sprint: 30yd max ×6 every 20s · 3 series, 3 min between',m:12,rpe:8,s:'UConn 7.2 · Spring Break',l:['ham']},
+  rsas:{n:'Repeated Sprint: 30yd with 15yd shuttle ×12, one every 45s',m:9,rpe:7,s:'UConn 9.2',l:['ham','groin']},
+  agil:{n:'Agility: 5yd cone box (sprint / shuffle / backpedal) ×10, one every 45s',m:8,rpe:7,s:'UConn 4.4 · At-Home 1.4',l:['groin','ankle','knee']},
+  hiit:{n:'HIIT: 15s on / 15s off 40yd shuttles · 2 × 15 min, 3 min between',m:33,rpe:8,s:'At-Home 2.5',l:['ham','groin']},
+  flush:{n:'Flush: 20 min easy jog or bike',m:20,rpe:2,s:'Recovery',l:[]},
+  test:{n:'Time trial: 20 min hard, goal 5 km',m:20,rpe:8,s:'UConn 12.2',l:['ham']}
+};
+
+/* ---------- Session templates ----------
+   block: [title, series, [slot options...]] — a slot is a list of exercise ids, first usable one wins */
+const S={
+  lower:{n:'Lower Strength + Plyo',src:'12-Week Lift Day 2 & 4 · 8-Week Wave',b:[
+    ['Primer',1,[['mbhip','skater'],['ankle','calf']]],
+    ['A · Strength pair',4,[['tbdl','bbsq','kickdl','rfe','rfebw','bwss'],['squatjump','broad']]],
+    ['B · Single leg',3,[['rfe','kbss','stepup','rfebw','skater','bwss'],['slbox','splitjump','sltuck']]],
+    ['C · Hamstring & groin',2,[['nordic','ghcurl','slrdl','slrdliso'],['copen','sidelunge','cossack']]],
+    ['D · Core',2,[['pvc','pallof','deadbug'],['sidebridge']]]]},
+  upper:{n:'Upper Strength',src:'12-Week Lift Day 1 & 3 · S/P/S Upper',b:[
+    ['Primer',1,[['bandser','ytw'],['pushup']]],
+    ['A · Press & pull',4,[['rowpress','dbinc','dbbench','fepush','pushup'],['pullup','latpd','trxrow','wallrow']]],
+    ['B · Press & row',3,[['bench','dbbench','dbinc','fepush','pushup'],['dbrow','seatrow','bentrow','wallrow']]],
+    ['C · Shoulders & arms',2,[['facepull','bandser','ytw'],['curlpress','sideraise','pikepush'],['pushdown','dips','tripush']]],
+    ['D · Core',2,[['hangcurl','vups'],['bear','plank']]]]},
+  power:{n:'Speed & Power Contrast',src:'MSO Prep Linear/Lateral · MSO Su23 · S/P/S Lower',b:[
+    ['Sprint prep',1,[['sprintprep','mbhip'],['wallsnap'],['pogos','rope']]],
+    ['A · Linear contrast',3,[['rfe','rfebw','bwss'],['stepjump','slbox','splitjump'],['hksprint','accel']]],
+    ['B · Lateral contrast',3,[['sidelungerow','sidelunge','cossack'],['sidebound'],['hkside']]],
+    ['C · Power & trunk',2,[['kbswing','broad'],['mbpower','bandchop','pvc']]]]},
+  stab:{n:'Stability & Prehab',src:'UConn Stability · MSO Stability',b:[
+    ['Stability circuit',2,[['warrior'],['pushup'],['squatiso'],['slbridge'],['slrdliso'],['nordic','ghcurl'],['copen','sideleg']]],
+    ['Trunk',2,[['deadbug'],['bodysaw','plank'],['sbser','birddog']]]]},
+  primer:{n:'Primer / Readiness',src:'MSO Prep Primers & Readiness',b:[
+    ['Weight area',2,[['bandser','ytw'],['pushup'],['pvc','bandchop','deadbug']]],
+    ['Turf area',2,[['mbhip','skater'],['balrdl','slrdliso'],['reactive','pogos'],['ladder','rope']]],
+    ['Finish',1,[['accel']]]]},
+  recov:{n:'Recovery & Mobility',src:'UConn Mobility · MSO Mobility · At-Home Core',b:[
+    ['Mobility',1,[['mobflow'],['walkline','qphip']]],
+    ['Light trunk',2,[['deadbug'],['sideleg','sidebridge'],['superman']]]]},
+  game:{n:'Game-Day Activation',src:'MSO Prep Primers',b:[
+    ['10-minute activation',1,[['mbhip','skater'],['bandser','pushup'],['pogos','rope'],['accel']]]]},
+  bw:{n:'Full-Body Bodyweight',src:'At-Home Workouts 1 & 2',b:[
+    ['A',3,[['burpee'],['ytw']]],['B',3,[['rfebw','bwss','skater'],['wallrow']]],['C',3,[['pushup'],['pikepush','tripush']]],['D',3,[['bwss','sidelunge'],['plank','sidebridge']]]]},
+  core:{n:'Core Module',src:'At-Home Core 1–4',b:[['Core',2,[['plank'],['sidebridge'],['deadbug'],['birddog'],['wiper','vups'],['dragonfly','superman']]]]}
+};
+/* MD day → session + conditioning, by phase */
+const MDMAP={
+  'MD-4':{s:'lower',c:{off:'ap',pre:'ap',in:'vh'},lab:'Heavy day'},
+  'MD-3':{s:'power',c:{off:'rsam',pre:'rsam',in:'rsas'},lab:'Speed day'},
+  'MD-2':{s:'upper',c:{off:'mix',pre:'agil',in:'agil'},lab:'Moderate'},
+  'MD-1':{s:'primer',c:null,lab:'Sharpen'},
+  'MD':{s:'game',c:null,lab:'Match'},
+  'MD+1':{s:'recov',c:{off:'flush',pre:'flush',in:'flush'},lab:'Recover'},
+  'MD+2':{s:'upper',c:{off:'mod',pre:'mod',in:'mod'},lab:'Reload'},
+  'none':{s:'lower',c:{off:'long',pre:'ap',in:'mix'},lab:'Train'}
+};
+const WEEKT={
+  off:[['lower','long'],['upper','rsab'],['recov','easy'],['power','agil'],['stab','mod'],['bw','tempo'],null],
+  pre:[['lower','ap'],['upper','rsam'],['stab','mix'],['power','agil'],['upper','tempo'],['core','hiit'],null],
+  in:[['lower','vh'],['power','rsas'],['stab','mix'],['upper','mod'],['primer',null],['core','long'],null]
+};
+const MONTH={aer:['mod','long','ap','easy'],spd:['rsab','rsas','rsam','rsab'],
+  wk:['Intro: moderate loads (~70–75% of max), holds at the low end','Load: ~80%, add 10s to holds, add a series to plyos','Peak: heavy (~85–90%), 1 rep in reserve, longest holds','Deload: 3×10 at ~65–70%, 2 series only, runs shorter']};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+/* ---------- Engine (pure) ---------- */
+function usable(x,st){
+  if(!x.e.every(e=>e==='bw'||st.equip.includes(e)))return false;
+  if(x.l.some(a=>st.inj[a]==='cur'))return false;
+  return true;
+}
+function prefer(opts,st){ // unilateral first when L/R imbalance, protectors first when prone
+  const prone=Object.keys(st.inj).filter(a=>st.inj[a]==='prone');
+  return opts.map((id,i)=>{const x=X[id];let sc=i;
+    if(prone.some(a=>x.p.includes(a)))sc-=0.5;
+    if(st.imb.includes('lr')&&/ea|1-Arm|Single|RFE|Split|Skater|Pistol/i.test(x.n+x.d))sc-=0.6;
+    return[sc,id]}).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+}
+function why(x,st,first){
+  const w=[];
+  if(first&&!X[first].e.every(e=>e==='bw'||st.equip.includes(e)))w.push('Swap: no '+EQ[X[first].e.find(e=>e!=='bw'&&!st.equip.includes(e))].toLowerCase());
+  else if(first&&X[first].l.some(a=>st.inj[a]==='cur'))w.push('Swap: protects '+AREA[X[first].l.find(a=>st.inj[a]==='cur')].toLowerCase());
+  x.p.filter(a=>st.inj[a]==='prone').forEach(a=>w.push('Prehab: '+AREA[a].toLowerCase()));
+  return w;
+}
+const PREHAB={ham:['nordic','slrdliso','wallsnap'],groin:['copen','sidelunge','sideleg'],ankle:['ankle','calf','balrdl'],knee:['skater','squatiso','slbox'],hip:['mbhip','hipthrust','qphip'],back:['deadbug','birddog','pallof'],shoulder:['bandser','ytw','wallrow']};
+const IMB={lr:{n:'Left vs right gap',ids:[]},post:{n:'Weak hamstrings / glutes',ids:['nordic','hipthrust','slrdl','sbser']},add:{n:'Weak adductors / hips',ids:['copen','cossack','qphip']},mob:{n:'Tight hips / ankles',ids:['mobflow','walkline','ankle']},ant:{n:'Push-dominant upper body',ids:['facepull','dbrow','ytw']}};
+function build(key,st,opt){
+  opt=opt||{};const T=S[key];const used=new Set();
+  const maxB=st.time==='30'?2:st.time==='45'?3:9;
+  let blocks=T.b.slice(0,key==='lower'||key==='upper'||key==='power'?maxB+(T.b[0][0].match(/Primer|prep/i)?1:0):9).map(([t,ser,slots],bi)=>{
+    let s=ser;if(st.goal==='maintain'&&s>2)s=Math.max(2,s-1);if(opt.deload&&s>2)s=2;
+    const items=slots.map((opts,si)=>{
+      const ok=prefer(opts,st).filter(id=>usable(X[id],st)&&!used.has(id));
+      if(!ok.length)return null;
+      const pick=ok[((opt.swaps||{})[key+':'+bi+':'+si]||0)%ok.length];used.add(pick);
+      return{id:pick,alts:ok.length,k:key+':'+bi+':'+si,why:why(X[pick],st,opts[0]!==pick?opts[0]:null)};
+    }).filter(Boolean);
+    return{t,ser:s,items};
+  }).filter(b=>b.items.length);
+  const extra=[];
+  Object.keys(st.inj).filter(a=>st.inj[a]==='prone').forEach(a=>{const id=PREHAB[a].find(i=>usable(X[i],st)&&!used.has(i));if(id){used.add(id);extra.push({id,why:['Prehab: '+AREA[a].toLowerCase()]})}});
+  st.imb.forEach(k=>{const id=IMB[k].ids.find(i=>usable(X[i],st)&&!used.has(i));if(id){used.add(id);extra.push({id,why:['Imbalance: '+IMB[k].n.toLowerCase()]})}});
+  if(extra.length&&key!=='game')blocks.push({t:'Prehab add-ons',ser:2,items:extra});
+  let run=opt.run!==undefined?opt.run:null;
+  if(run&&RUNS[run]){
+    if(RUNS[run].l.some(a=>st.inj[a]==='cur'))run='easy';
+    if(!st.equip.includes('field')&&/Sprint|Agility|Tempo|HIIT/.test(RUNS[run].n))run=run==='agil'||run==='hiit'?'mix':'vh';
+  }else run=null;
+  const ex=blocks.reduce((a,b)=>a+b.items.length*b.ser*1.6,0);
+  if(run&&key!=='game'){const left=(+st.time+10)-(8+ex);
+    if(RUNS[run].m>left){const hard=RUNS[run].rpe>=6;
+      const fit=Object.keys(RUNS).filter(k=>RUNS[k].m<=left&&(RUNS[k].rpe>=6)===hard&&!RUNS[k].l.some(a=>st.inj[a]==='cur')&&(st.equip.includes('field')||!/Sprint|Agility|Tempo|HIIT/.test(RUNS[k].n))).sort((a,b)=>RUNS[b].m-RUNS[a].m);
+      run=fit[0]||null;}}
+  const mins=Math.round((key==='game'?10:8+ex+(run?RUNS[run].m:0))/5)*5;
+  const eq=[...new Set(blocks.flatMap(b=>b.items.flatMap(i=>X[i.id].e)).filter(e=>e!=='bw'))].map(e=>EQ[e]);
+  return{key,n:T.n,src:T.src,blocks,run,mins,eq};
+}
+function mdFor(dayIdx,games){
+  if(!games.length)return'none';
+  if(games.includes(dayIdx))return'MD';
+  const dist=g=>((g-dayIdx)+7)%7, after=g=>((dayIdx-g)+7)%7;
+  const toNext=Math.min(...games.map(dist)), sinceLast=Math.min(...games.map(after));
+  if(sinceLast===1)return'MD+1';
+  if(toNext<=4)return'MD-'+toNext;
+  if(sinceLast===2)return'MD+2';
+  return'MD-4';
+}
+function plan(st,swaps){
+  const o={swaps};
+  if(st.span==='one'){const m=MDMAP[st.md];const r=m.c?m.c[st.phase]:null;
+    const key=st.md==='none'?(st.phase==='in'?'stab':'lower'):m.s;
+    return[{label:st.md==='none'?'Today':st.md,sub:m.lab,w:0,s:build(key,st,{...o,run:r})}];}
+  const weeks=st.span==='week'?1:4;const out=[];
+  for(let w=0;w<weeks;w++)for(let d=0;d<7;d++){
+    const dl=w===3&&weeks===4;
+    let key,run,label=DAYS[d],sub;
+    if(st.games.length){const md=mdFor(d,st.games);const m=MDMAP[md];key=m.s;run=m.c?m.c[st.phase]:null;sub=md;
+      if(st.games.length>1&&md==='MD-2')key='stab';
+      if(md==='MD-4'&&st.games.length>1)key='stab';}
+    else{const t=WEEKT[st.phase][d];if(!t){out.push({label,sub:'Rest',w,s:null});continue}key=t[0];run=t[1];sub=S[key].n.split(' ')[0];
+      if(weeks===4&&run){if(['long','mod','mix','ap','easy'].includes(run))run=MONTH.aer[w];if(['rsab','rsas','rsam'].includes(run))run=MONTH.spd[w];}}
+    out.push({label,sub,w,s:build(key,st,{...o,run,deload:dl})});
+  }
+  return out;
+}
+if(typeof module!=='undefined')module.exports={plan,build,X,S,RUNS,mdFor};
+
+/* ---------- UI ---------- */
+if(typeof document!=='undefined'){
+const DEF={span:'week',phase:'in',md:'MD-4',games:[5],goal:'maintain',time:'60',equip:['band','mband','db','box','bar','cable','field'],inj:{ham:'prone'},imb:['lr']};
+let st;try{st=JSON.parse(localStorage.getItem('sf-state'))||null}catch(e){st=null}
+st=Object.assign(JSON.parse(JSON.stringify(DEF)),st||{});
+let swaps={},sel=0,wsel=0;
+const OPTS={
+  span:[['one','1 workout'],['week','1 week'],['month','4-week block']],
+  phase:[['off','Off-season'],['pre','Pre-season'],['in','In-season']],
+  md:[['MD-4','MD-4'],['MD-3','MD-3'],['MD-2','MD-2'],['MD-1','MD-1'],['MD','Game day'],['MD+1','MD+1'],['MD+2','MD+2'],['none','No game soon']],
+  games:DAYS.map((d,i)=>[i,d]),
+  goal:[['maintain','Stay strong'],['build','Get stronger']],
+  time:[['30','30 min'],['45','45 min'],['60','60+ min']],
+  equip:Object.keys(EQ).filter(k=>k!=='bw').map(k=>[k,EQ[k]]),
+  preset:[['gym','Full gym'],['home','Home: bands & DBs'],['bw','Bodyweight only'],['field','Field only']],
+  imb:Object.keys(IMB).map(k=>[k,IMB[k].n])
+};
+const PRESET={gym:Object.keys(EQ).filter(k=>k!=='bw'),home:['band','mband','db','box','field'],bw:[],field:['field','band','mband']};
+const MULTI={games:1,equip:1,imb:1};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function drawSurvey(){
+  document.querySelectorAll('.chips[data-key]').forEach(el=>{const k=el.dataset.key;
+    el.innerHTML=OPTS[k].map(([v,l])=>{const on=k==='preset'?false:MULTI[k]?st[k].includes(v):st[k]===v;
+      return`<button type="button" class="chip${k==='equip'||k==='games'?' sm':''}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`}).join('')});
+  document.getElementById('inj').innerHTML=Object.keys(AREA).map(a=>`<span>${AREA[a]}</span><span class="seg" data-a="${a}">${[['','None'],['prone','Prone'],['cur','Current']].map(([v,l])=>`<button type="button" class="${v==='cur'?'cur':''}" data-v="${v}" aria-pressed="${(st.inj[a]||'')===v}">${l}</button>`).join('')}</span>`).join('');
+  document.getElementById('q-md').hidden=st.span!=='one';
+  document.getElementById('q-games').hidden=st.span==='one';
+}
+function exRow(it,ser){const x=X[it.id];
+  return`<div class="ex"><span class="nm">${esc(x.n)}</span><span class="ds">${esc(x.d)}</span><span class="src">${esc(x.s)}${it.why.map(w=>`<span class="why">${esc(w)}</span>`).join('')}${it.alts>1?`<button type="button" class="swap" data-k="${it.k}">Swap</button>`:''}</span></div>`}
+function card(day,wkNote){
+  if(!day.s)return`<div class="card"><div class="hd"><h3>Rest day</h3><span class="tag">${esc(day.label)}</span></div><p class="rest">Full rest. Sleep, hydrate, and walk if you feel stiff.</p></div>`;
+  const s=day.s;
+  return`<div class="card"><div class="hd"><h3>${esc(s.n)}</h3><span class="tag">${esc(day.sub||'')}</span></div>
+  <div class="sub"><span><b>≈ ${s.mins} min</b></span><span>Equipment: <b>${esc(s.eq.length?s.eq.join(', '):'Bodyweight only')}</b></span><span>From: ${esc(s.src)}</span>${wkNote?`<span>Week focus: <b>${esc(wkNote)}</b></span>`:''}</div>
+  <div class="blocks">${s.blocks.map(b=>`<div class="blk"><h4>${esc(b.t)}<span>${b.ser} series</span></h4>${b.items.map(i=>exRow(i,b.ser)).join('')}</div>`).join('')}
+  ${s.run?`<div class="blk cond"><h4>Conditioning<span>${RUNS[s.run].m} min · RPE ${RUNS[s.run].rpe}</span></h4><div class="ex"><span class="nm">${esc(RUNS[s.run].n)}</span><span class="ds"></span><span class="src">${esc(RUNS[s.run].s)}</span></div></div>`:''}</div></div>`;
+}
+function text(days){return days.map(d=>{if(!d.s)return`${d.label}: Rest`;
+  return[`${d.label}${d.w?` (week ${d.w+1})`:''} · ${d.s.n} · ${d.sub||''} · ~${d.s.mins} min`,...d.s.blocks.map(b=>`  ${b.t} (${b.ser} series): `+b.items.map(i=>`${X[i.id].n} ${X[i.id].d}`).join('; ')),d.s.run?`  Conditioning: ${RUNS[d.s.run].n}`:''].filter(Boolean).join('\n')}).join('\n\n')}
+function drawOut(){
+  const days=plan(st,swaps);const out=document.getElementById('out');
+  const cur=Object.keys(st.inj).filter(a=>st.inj[a]==='cur');
+  const title=st.span==='one'?'Today’s session':st.span==='week'?'Your week':'Your 4-week block';
+  const ph={off:'Off-season',pre:'Pre-season',in:'In-season'}[st.phase];
+  let h=`<div class="ph"><div><h2>${title}</h2><div class="meta">${ph} · ${st.goal==='maintain'?'stay strong':'get stronger'} · ${st.time} min sessions${st.span!=='one'?` · ${st.games.length?'games '+st.games.map(g=>DAYS[g]).join(' & '):'no games'}`:''}</div></div>
+  <div class="act"><button type="button" class="btn" id="reroll">Shuffle exercises</button><button type="button" class="btn pri" id="copy">Copy plan</button></div></div>`;
+  if(cur.length)h+=`<div class="warn"><b>Current injury: ${cur.map(a=>AREA[a].toLowerCase()).join(', ')}.</b> Exercises and runs that load ${cur.length>1?'these areas':'this area'} are removed. Follow your athletic trainer or physio’s return-to-play plan first, and stop any exercise that causes pain.</div>`;
+  if(st.span==='month'){h+=`<div class="weeks" role="tablist">${[0,1,2,3].map(w=>`<button type="button" class="chip" data-w="${w}" aria-pressed="${w===wsel}">Week ${w+1}${w===3?' · deload':''}</button>`).join('')}</div>`}
+  const list=st.span==='month'?days.filter(d=>d.w===wsel):days;
+  if(sel>=list.length)sel=0;
+  if(list.length>1)h+=`<div class="days" role="tablist">${list.map((d,i)=>`<button type="button" role="tab" data-i="${i}" aria-selected="${i===sel}"><b>${esc(d.label)}</b><span>${esc(d.s?d.sub||'':'Rest')}</span></button>`).join('')}</div>`;
+  h+=card(list[sel],st.span==='month'&&!st.games.length?MONTH.wk[wsel]:st.span==='month'?MONTH.wk[wsel]:null);
+  h+=`<p class="note">Doses come from the packets. Adjust loads so every rep is clean. MD = match day: MD-3 is three days before a game, MD+1 the day after.</p>`;
+  out.innerHTML=h;
+  out.querySelectorAll('.days button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;drawOut()});
+  out.querySelectorAll('.weeks button').forEach(b=>b.onclick=()=>{wsel=+b.dataset.w;drawOut()});
+  out.querySelectorAll('.swap').forEach(b=>b.onclick=()=>{swaps[b.dataset.k]=(swaps[b.dataset.k]||0)+1;drawOut()});
+  document.getElementById('reroll').onclick=()=>{Object.keys(S).forEach(k=>S[k].b.forEach((bl,bi)=>bl[2].forEach((_,si)=>{swaps[k+':'+bi+':'+si]=Math.floor(Math.random()*4)})));drawOut()};
+  document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(text(st.span==='month'?days:days));e.target.textContent='Copied'}catch(_){e.target.textContent='Copy blocked'}setTimeout(()=>e.target.textContent='Copy plan',1500)};
+}
+function save(){try{localStorage.setItem('sf-state',JSON.stringify(st))}catch(e){}}
+document.getElementById('survey').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const seg=b.closest('.seg');
+  if(seg){st.inj[seg.dataset.a]=b.dataset.v;if(!b.dataset.v)delete st.inj[seg.dataset.a]}
+  else{const k=b.parentElement.dataset.key;let v=b.dataset.v;if(k==='games')v=+v;
+    if(k==='preset')st.equip=PRESET[v].slice();
+    else if(MULTI[k]){st[k]=st[k].includes(v)?st[k].filter(x=>x!==v):[...st[k],v];if(k==='games')st[k].sort()}
+    else st[k]=v;
+    if(k==='span'){sel=0;wsel=0}}
+  save();drawSurvey();drawOut();
+});
+document.getElementById('survey').addEventListener('submit',e=>e.preventDefault());
+
+/* library */
+const le=document.getElementById('le'),lp=document.getElementById('lp');
+le.innerHTML+=Object.keys(EQ).map(k=>`<option value="${k}">${EQ[k]}</option>`).join('');
+lp.innerHTML+=Object.keys(AREA).map(k=>`<option value="${k}">Protects ${AREA[k].toLowerCase()}</option>`).join('');
+const RN={L:'Lower body',U:'Upper body',C:'Core',T:'Total body',R:'Run'};
+function drawLib(){
+  const q=document.getElementById('lq').value.trim().toLowerCase(),r=document.getElementById('lr').value,e=le.value,p=lp.value;
+  const items=[...Object.values(X).map(x=>({t:x.n,r:x.r,d:x.d,s:x.s,e:x.e,p:x.p,l:x.l})),...Object.values(RUNS).map(x=>({t:x.n,r:'R',d:x.m+' min · RPE '+x.rpe,s:x.s,e:['field'],p:[],l:x.l}))];
+  const f=items.filter(i=>(!r||i.r===r)&&(!e||i.e.includes(e)||(e==='bw'&&i.e.length===0))&&(!p||i.p.includes(p))&&(!q||(i.t+' '+i.s+' '+i.p.map(a=>AREA[a]).join(' ')+' '+RN[i.r]).toLowerCase().includes(q)));
+  document.getElementById('lcount').textContent=f.length+' of '+items.length+' items';
+  document.getElementById('lgrid').innerHTML=f.map(i=>`<div class="li"><span class="k">${RN[i.r]} · ${esc(i.s)}</span><span class="t">${esc(i.t)}</span><span>${esc(i.d)}</span><span>${(i.e.length?i.e:['bw']).map(k=>`<span class="pill">${esc(EQ[k])}</span>`).join('')}${i.p.map(a=>`<span class="pill">Protects ${esc(AREA[a].toLowerCase())}</span>`).join('')}</span></div>`).join('')||'<p>No matches. Try fewer filters.</p>';
+}
+['lq','lr','le','lp'].forEach(id=>document.getElementById(id).addEventListener('input',drawLib));
+function tab(lib){document.getElementById('view-plan').hidden=lib;document.getElementById('view-lib').hidden=!lib;
+  document.getElementById('tab-plan').setAttribute('aria-selected',!lib);document.getElementById('tab-lib').setAttribute('aria-selected',lib);if(lib)drawLib()}
+document.getElementById('tab-plan').onclick=()=>tab(false);
+document.getElementById('tab-lib').onclick=()=>tab(true);
+drawSurvey();drawOut();
+}
+}
+</script>
+</body>
+</html>

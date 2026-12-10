@@ -1,0 +1,33 @@
+# Session Finder
+
+A soccer strength and conditioning workout builder. Answer a short survey and it builds the right session for today, a 1-week plan, or a 4-week block, using exercises and runs drawn from real college and club training programs.
+
+## What the survey asks
+
+- **What you need:** one workout, one week, or a 4-week block
+- **Season phase:** off-season, pre-season or in-season
+- **Game schedule:** where today sits in the match week (MD-4 to MD+2), or which days are game days
+- **Goal:** stay strong or get stronger
+- **Time per session:** 30, 45 or 60+ minutes
+- **Equipment:** 12 types, with presets for full gym, home, bodyweight only and field only
+- **Injuries:** for 7 body areas, mark none, prone (adds prehab) or current (removes exercises and runs that load that area)
+- **Imbalances:** left vs right gap, weak hamstrings or glutes, weak adductors, tight hips or ankles, push-dominant upper body
+
+## How it builds the session
+
+- **Match-day periodization:** MD-4 heavy lower body, MD-3 speed and power, MD-2 moderate, MD-1 primer, game day a 10-minute activation, MD+1 recovery, MD+2 upper body. Weeks with two games swap heavy days for stability work.
+- **4-week blocks:** build, build, peak, deload, with runs that progress each week.
+- **Swaps:** each exercise slot lists alternatives in order. The first one that fits your equipment and injury status is used, and the card says why it was swapped.
+- **Time budget:** the conditioning run shrinks or drops to fit the session length.
+
+A second tab searches the full library of 100+ exercises and runs by text, body region, equipment or the area an exercise protects.
+
+## Running it
+
+It is a single self-contained HTML file with no build step and no dependencies beyond Google Fonts. Open `index.html` in a browser, or serve the folder with any static host (for example GitHub Pages).
+
+Survey answers are saved in the browser's local storage on that device only.
+
+## Safety
+
+Session Finder is a training aid, not medical advice. Anyone with a current injury should follow their athletic trainer's or physio's return-to-play plan, and stop any exercise that causes pain.
