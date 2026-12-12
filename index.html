@@ -59,19 +59,40 @@ button{font:inherit;color:inherit}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .seg button.cur[aria-pressed=true]{background:var(--red)}
+.step{margin:0;font-size:14px;color:var(--mute)}
+.q h3 i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-size:15px;margin-right:8px;vertical-align:2px}
+.chip.yoga{border-color:var(--turf)}
+.chip.yoga[aria-pressed=true]{background:var(--turf);border-color:var(--turf)}
+.more{border-top:1px solid var(--line);padding-top:12px}
+.more summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:'+';font:700 22px "Barlow Condensed";color:var(--blue)}
+.more[open] summary::after{content:'–'}
+.more summary b{font:700 20px "Barlow Condensed";display:block}
+.more summary #more-sum{font-size:13px;color:var(--mute)}
+.morebody{display:flex;flex-direction:column;gap:18px;padding-top:10px}
+.blk.str{border-color:var(--turf);background:var(--turf2)}
+.blk.str h4{background:var(--turf)}
 </style>
 <main class="wrap" id="view-plan">
   <div class="grid">
     <form class="survey" id="survey" aria-label="Session survey">
-      <div class="q"><h3>What do you need?</h3><div class="chips" data-key="span"></div></div>
-      <div class="q"><h3>Season phase</h3><div class="chips" data-key="phase"></div></div>
-      <div class="q" id="q-md"><h3>Where is today in the game week?</h3><div class="chips" data-key="md"></div></div>
-      <div class="q" id="q-games"><h3>Game days this week</h3><p class="hint">Pick every match day. Leave empty for a week with no games.</p><div class="chips" data-key="games"></div></div>
-      <div class="q"><h3>Goal</h3><div class="chips" data-key="goal"></div></div>
-      <div class="q"><h3>Time per session</h3><div class="chips" data-key="time"></div></div>
-      <div class="q"><h3>Equipment you have</h3><div class="chips" data-key="preset" style="margin-bottom:8px"></div><div class="chips" data-key="equip"></div></div>
-      <div class="q"><h3>Injury-prone areas</h3><p class="hint">Prone adds prehab work. Current removes exercises that load that area.</p><div class="inj" id="inj"></div></div>
-      <div class="q"><h3>Imbalances</h3><div class="chips" data-key="imb"></div></div>
+      <p class="step">4 quick picks. Your session updates as you tap.</p>
+      <div class="q"><h3><i>1</i>What do you need?</h3><div class="chips" data-key="span"></div></div>
+      <div class="q" id="q-type"><h3><i>2</i>Session type</h3><div class="chips" data-key="type"></div></div>
+      <div class="q" id="q-md"><h3><i id="n-md">3</i>Where is today in the game week?</h3><div class="chips" data-key="md"></div></div>
+      <div class="q" id="q-games"><h3><i>2</i>Game days this week</h3><p class="hint">Leave empty for a week with no games.</p><div class="chips" data-key="games"></div></div>
+      <div class="q"><h3><i id="n-time">4</i>Time</h3><div class="chips" data-key="time"></div></div>
+      <details class="more" id="more">
+        <summary><span><b>Fine-tune</b><span id="more-sum"></span></span></summary>
+        <div class="morebody">
+          <div class="q"><h3>Season phase</h3><div class="chips" data-key="phase"></div></div>
+          <div class="q"><h3>Goal</h3><div class="chips" data-key="goal"></div></div>
+          <div class="q"><h3>Equipment</h3><div class="chips" data-key="preset" style="margin-bottom:8px"></div><div class="chips" data-key="equip"></div></div>
+          <div class="q"><h3>Injury-prone areas</h3><p class="hint">Prone adds prehab (or focus stretches on recovery days). Current removes exercises that load that area.</p><div class="inj" id="inj"></div></div>
+          <div class="q"><h3>Imbalances</h3><div class="chips" data-key="imb"></div></div>
+        </div>
+      </details>
     </form>
     <section id="out" aria-live="polite"></section>
   </div>
@@ -130,7 +151,7 @@ button{font:inherit;color:inherit}
     <h2 style="font-size:34px">Search the library</h2>
     <div class="bar">
       <input type="search" id="lq" placeholder="Search exercises, runs, sessions… e.g. nordic, groin, sprint" aria-label="Search">
-      <select id="lr" aria-label="Region"><option value="">All regions</option><option value="L">Lower body</option><option value="U">Upper body</option><option value="C">Core</option><option value="T">Total body</option><option value="R">Runs</option></select>
+      <select id="lr" aria-label="Region"><option value="">All regions</option><option value="L">Lower body</option><option value="U">Upper body</option><option value="C">Core</option><option value="T">Total body</option><option value="S">Stretch & yoga</option><option value="R">Runs</option></select>
       <select id="le" aria-label="Equipment"><option value="">Any equipment</option></select>
       <select id="lp" aria-label="Protects"><option value="">Any focus</option></select>
     </div>
@@ -247,6 +268,27 @@ add('hangcurl','Hanging Curl Up','C','bar','3×10','MSO Su23');
 add('sideleg','Side Plank Leg Raise','C','bw','2×10ea','At-Home','','groin hip');
 add('core100','Core 100s: 10 crunch variations × 10','C','bw','1 round','At-Home');
 add('mobflow','UConn Mobility Routine: down dog, cobra, child’s pose, SIJ rotation, deep lunge rotate, pigeon, knee extension, leg lowering','T','bw','1 round, 30s each','UConn Mobility','','hip ham back');
+// stretch & yoga (region S) — UConn Mobility routine split into single poses, plus MSO Prep band stretches
+add('breath','90/90 Breathing, feet on wall','S','bw','5 slow breaths','General stretch','','back');
+add('downdog','Down Dog, pedal the heels','S','bw','45s','UConn Mobility','','ham ankle');
+add('cobra','Cobra','S','bw','3×10s','UConn Mobility','','back');
+add('child','Child’s Pose, reach long','S','bw','45s','UConn Mobility','','back hip');
+add('sij','SIJ Rotation','S','bw','8ea','UConn Mobility','','back hip');
+add('lungerot','Deep Lunge + Rotate','S','bw','5ea, 3s hold','UConn Mobility','','hip groin');
+add('pigeon','Pigeon','S','bw','45s ea','UConn Mobility','knee','hip');
+add('kneeext','Supine Knee Extension (hamstring)','S','bw','10ea','UConn Mobility','','ham');
+add('leglower','Leg Lowering','S','bw','8ea','UConn Mobility','','ham back');
+add('bandham','Band Hamstring Stretch','S','band','30s ea','MSO Prep','','ham');
+add('bandhf','Band Hip Flexor Stretch','S','band','30s ea','MSO Prep','','hip');
+add('calfstr','Wall Calf Stretch, straight & bent knee','S','bw','30s ea','MSO Prep','','ankle');
+add('butterfly','Butterfly Stretch','S','bw','45s','General stretch','','groin');
+add('frog','Rocking Frog','S','bw','10 slow rocks','General stretch','knee','groin hip');
+add('hip9090','90/90 Hip Switch','S','bw','6ea','General stretch','','hip groin');
+add('fig4','Supine Figure-4','S','bw','45s ea','General stretch','','hip back');
+add('quadstr','Side-Lying Quad Stretch','S','bw','30s ea','General stretch','','knee hip');
+add('openbook','Open Book (T-spine)','S','bw','8ea','General stretch','','back shoulder');
+add('xbody','Cross-Body Shoulder Stretch','S','bw','30s ea','General stretch','','shoulder');
+add('threadneedle','Thread the Needle','S','bw','6ea','General stretch','','shoulder back');
 
 // conditioning (runs)
 const RUNS={
@@ -293,9 +335,13 @@ const S={
     ['Weight area',2,[['bandser','ytw'],['pushup'],['pvc','bandchop','deadbug']]],
     ['Turf area',2,[['mbhip','skater'],['balrdl','slrdliso'],['reactive','pogos'],['ladder','rope']]],
     ['Finish',1,[['accel']]]]},
-  recov:{n:'Recovery & Mobility',src:'UConn Mobility · MSO Mobility · At-Home Core',b:[
-    ['Mobility',1,[['mobflow'],['walkline','qphip']]],
-    ['Light trunk',2,[['deadbug'],['sideleg','sidebridge'],['superman']]]]},
+  recov:{n:'Recovery: Stretch & Yoga',src:'UConn Mobility · MSO Prep · At-Home Core',b:[
+    ['Breathe & reset',1,[['breath'],['child']]],
+    ['Yoga flow',1,[['downdog'],['lungerot'],['warrior'],['cobra']]],
+    ['Hips & groin',1,[['pigeon','fig4'],['butterfly','frog'],['bandhf','hip9090','quadstr']]],
+    ['Hamstrings & calves',1,[['kneeext','bandham'],['leglower'],['calfstr']]],
+    ['Spine & shoulders',1,[['openbook','sij'],['threadneedle','xbody']]],
+    ['Light trunk',1,[['deadbug'],['sideleg','sidebridge']]]]},
   game:{n:'Game-Day Activation',src:'MSO Prep Primers',b:[
     ['10-minute activation',1,[['mbhip','skater'],['bandser','pushup'],['pogos','rope'],['accel']]]]},
   bw:{n:'Full-Body Bodyweight',src:'At-Home Workouts 1 & 2',b:[
@@ -321,6 +367,10 @@ const WEEKT={
 const MONTH={aer:['mod','long','ap','easy'],spd:['rsab','rsas','rsam','rsab'],
   wk:['Intro: moderate loads (~70–75% of max), holds at the low end','Load: ~80%, add 10s to holds, add a series to plyos','Peak: heavy (~85–90%), 1 rep in reserve, longest holds','Deload: 3×10 at ~65–70%, 2 series only, runs shorter']};
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+/* one-workout picks: conditioning by session type and phase */
+const TYPERUN={lower:{off:'long',pre:'ap',in:'mix'},upper:{off:'mix',pre:'tempo',in:'mod'},power:{off:'rsab',pre:'rsam',in:'rsas'},stab:{off:'mod',pre:'mix',in:'mix'},recov:{off:'flush',pre:'flush',in:'flush'},bw:{off:'tempo',pre:'hiit',in:'mix'},core:{off:'mod',pre:'hiit',in:null}};
+/* recovery: stretch focus per area */
+const STRETCHFOR={ham:['kneeext','bandham','downdog'],groin:['butterfly','frog','lungerot'],ankle:['calfstr','downdog'],knee:['quadstr','bandhf'],hip:['fig4','pigeon','hip9090'],back:['child','sij','cobra'],shoulder:['xbody','threadneedle','openbook']};
 
 /* ---------- Engine (pure) ---------- */
 function usable(x,st){
@@ -339,7 +389,7 @@ function why(x,st,first){
   const w=[];
   if(first&&!X[first].e.every(e=>e==='bw'||st.equip.includes(e)))w.push('Swap: no '+EQ[X[first].e.find(e=>e!=='bw'&&!st.equip.includes(e))].toLowerCase());
   else if(first&&X[first].l.some(a=>st.inj[a]==='cur'))w.push('Swap: protects '+AREA[X[first].l.find(a=>st.inj[a]==='cur')].toLowerCase());
-  x.p.filter(a=>st.inj[a]==='prone').forEach(a=>w.push('Prehab: '+AREA[a].toLowerCase()));
+  x.p.filter(a=>st.inj[a]==='prone').forEach(a=>w.push((x.r==='S'?'Focus: ':'Prehab: ')+AREA[a].toLowerCase()));
   return w;
 }
 const PREHAB={ham:['nordic','slrdliso','wallsnap'],groin:['copen','sidelunge','sideleg'],ankle:['ankle','calf','balrdl'],knee:['skater','squatiso','slbox'],hip:['mbhip','hipthrust','qphip'],back:['deadbug','birddog','pallof'],shoulder:['bandser','ytw','wallrow']};
@@ -347,7 +397,10 @@ const IMB={lr:{n:'Left vs right gap',ids:[]},post:{n:'Weak hamstrings / glutes',
 function build(key,st,opt){
   opt=opt||{};const T=S[key];const used=new Set();
   const maxB=st.time==='30'?2:st.time==='45'?3:9;
-  let blocks=T.b.slice(0,key==='lower'||key==='upper'||key==='power'?maxB+(T.b[0][0].match(/Primer|prep/i)?1:0):9).map(([t,ser,slots],bi)=>{
+  let lim=9;
+  if(key==='lower'||key==='upper'||key==='power')lim=maxB+(T.b[0][0].match(/Primer|prep/i)?1:0);
+  if(key==='recov')lim=st.time==='30'?3:st.time==='45'?4:9;
+  let blocks=T.b.slice(0,lim).map(([t,ser,slots],bi)=>{
     let s=ser;if(st.goal==='maintain'&&s>2)s=Math.max(2,s-1);if(opt.deload&&s>2)s=2;
     const items=slots.map((opts,si)=>{
       const ok=prefer(opts,st).filter(id=>usable(X[id],st)&&!used.has(id));
@@ -358,9 +411,15 @@ function build(key,st,opt){
     return{t,ser:s,items};
   }).filter(b=>b.items.length);
   const extra=[];
+  if(key==='recov'){ // stretch the flagged areas instead of loading them
+    Object.keys(st.inj).filter(a=>st.inj[a]).forEach(a=>{const id=STRETCHFOR[a].find(i=>usable(X[i],st)&&!used.has(i));if(id){used.add(id);extra.push({id,why:['Focus: '+AREA[a].toLowerCase()]})}});
+    if(st.imb.includes('mob'))['hip9090','calfstr'].forEach(i=>{if(usable(X[i],st)&&!used.has(i)){used.add(i);extra.push({id:i,why:['Imbalance: tight hips / ankles']})}});
+    if(extra.length)blocks.splice(Math.min(2,blocks.length),0,{t:'Focus stretches',ser:1,items:extra});
+  }else{
   Object.keys(st.inj).filter(a=>st.inj[a]==='prone').forEach(a=>{const id=PREHAB[a].find(i=>usable(X[i],st)&&!used.has(i));if(id){used.add(id);extra.push({id,why:['Prehab: '+AREA[a].toLowerCase()]})}});
   st.imb.forEach(k=>{const id=IMB[k].ids.find(i=>usable(X[i],st)&&!used.has(i));if(id){used.add(id);extra.push({id,why:['Imbalance: '+IMB[k].n.toLowerCase()]})}});
   if(extra.length&&key!=='game')blocks.push({t:'Prehab add-ons',ser:2,items:extra});
+  }
   let run=opt.run!==undefined?opt.run:null;
   if(run&&RUNS[run]){
     if(RUNS[run].l.some(a=>st.inj[a]==='cur'))run='easy';
@@ -387,6 +446,9 @@ function mdFor(dayIdx,games){
 }
 function plan(st,swaps){
   const o={swaps};
+  if(st.span==='one'&&st.type&&st.type!=='auto'&&S[st.type]){
+    const r=TYPERUN[st.type]?TYPERUN[st.type][st.phase]:null;
+    return[{label:'Today',sub:st.type==='recov'?'Recovery':'Your pick',w:0,s:build(st.type,st,{...o,run:r})}];}
   if(st.span==='one'){const m=MDMAP[st.md];const r=m.c?m.c[st.phase]:null;
     const key=st.md==='none'?(st.phase==='in'?'stab':'lower'):m.s;
     return[{label:st.md==='none'?'Today':st.md,sub:m.lab,w:0,s:build(key,st,{...o,run:r})}];}
@@ -407,12 +469,13 @@ if(typeof module!=='undefined')module.exports={plan,build,X,S,RUNS,mdFor};
 
 /* ---------- UI ---------- */
 if(typeof document!=='undefined'){
-const DEF={span:'week',phase:'in',md:'MD-4',games:[5],goal:'maintain',time:'60',equip:['band','mband','db','box','bar','cable','field'],inj:{ham:'prone'},imb:['lr']};
+const DEF={type:'auto',span:'week',phase:'in',md:'MD-4',games:[5],goal:'maintain',time:'60',equip:['band','mband','db','box','bar','cable','field'],inj:{ham:'prone'},imb:['lr']};
 let st;try{st=JSON.parse(localStorage.getItem('sf-state'))||null}catch(e){st=null}
 st=Object.assign(JSON.parse(JSON.stringify(DEF)),st||{});
 let swaps={},sel=0,wsel=0;
 const OPTS={
   span:[['one','1 workout'],['week','1 week'],['month','4-week block']],
+  type:[['auto','Match my game week'],['lower','Lower strength'],['upper','Upper strength'],['power','Speed & power'],['stab','Stability'],['recov','Recovery: stretch & yoga'],['bw','Bodyweight'],['core','Core']],
   phase:[['off','Off-season'],['pre','Pre-season'],['in','In-season']],
   md:[['MD-4','MD-4'],['MD-3','MD-3'],['MD-2','MD-2'],['MD-1','MD-1'],['MD','Game day'],['MD+1','MD+1'],['MD+2','MD+2'],['none','No game soon']],
   games:DAYS.map((d,i)=>[i,d]),
@@ -428,10 +491,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function drawSurvey(){
   document.querySelectorAll('.chips[data-key]').forEach(el=>{const k=el.dataset.key;
     el.innerHTML=OPTS[k].map(([v,l])=>{const on=k==='preset'?false:MULTI[k]?st[k].includes(v):st[k]===v;
-      return`<button type="button" class="chip${k==='equip'||k==='games'?' sm':''}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`}).join('')});
+      return`<button type="button" class="chip${k==='equip'||k==='games'?' sm':''}${k==='type'&&v==='recov'?' yoga':''}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`}).join('')});
   document.getElementById('inj').innerHTML=Object.keys(AREA).map(a=>`<span>${AREA[a]}</span><span class="seg" data-a="${a}">${[['','None'],['prone','Prone'],['cur','Current']].map(([v,l])=>`<button type="button" class="${v==='cur'?'cur':''}" data-v="${v}" aria-pressed="${(st.inj[a]||'')===v}">${l}</button>`).join('')}</span>`).join('');
-  document.getElementById('q-md').hidden=st.span!=='one';
-  document.getElementById('q-games').hidden=st.span==='one';
+  const one=st.span==='one',auto=st.type==='auto';
+  document.getElementById('q-type').hidden=!one;
+  document.getElementById('q-md').hidden=!(one&&auto);
+  document.getElementById('q-games').hidden=one;
+  const n=one&&auto?4:3;
+  document.getElementById('n-time').textContent=n;
+  document.querySelector('.step').textContent=n+' quick picks. Your session updates as you tap.';
+  const ph={off:'Off-season',pre:'Pre-season',in:'In-season'}[st.phase];
+  const flags=Object.keys(st.inj).filter(a=>st.inj[a]).length;
+  document.getElementById('more-sum').textContent=[ph,st.goal==='maintain'?'stay strong':'get stronger',st.equip.length?st.equip.length+' equipment types':'bodyweight only',flags?flags+' injury flag'+(flags>1?'s':''):'no injuries',st.imb.length?st.imb.length+' imbalance'+(st.imb.length>1?'s':''):''].filter(Boolean).join(' · ');
 }
 function exRow(it,ser){const x=X[it.id];
   return`<div class="ex"><span class="nm">${esc(x.n)}</span><span class="ds">${esc(x.d)}</span><span class="src">${esc(x.s)}${it.why.map(w=>`<span class="why">${esc(w)}</span>`).join('')}${it.alts>1?`<button type="button" class="swap" data-k="${it.k}">Swap</button>`:''}</span></div>`}
@@ -440,7 +511,7 @@ function card(day,wkNote){
   const s=day.s;
   return`<div class="card"><div class="hd"><h3>${esc(s.n)}</h3><span class="tag">${esc(day.sub||'')}</span></div>
   <div class="sub"><span><b>≈ ${s.mins} min</b></span><span>Equipment: <b>${esc(s.eq.length?s.eq.join(', '):'Bodyweight only')}</b></span><span>From: ${esc(s.src)}</span>${wkNote?`<span>Week focus: <b>${esc(wkNote)}</b></span>`:''}</div>
-  <div class="blocks">${s.blocks.map(b=>`<div class="blk"><h4>${esc(b.t)}<span>${b.ser} series</span></h4>${b.items.map(i=>exRow(i,b.ser)).join('')}</div>`).join('')}
+  <div class="blocks">${s.blocks.map(b=>`<div class="blk${b.items.every(i=>X[i.id].r==='S'||i.id==='warrior')?' str':''}"><h4>${esc(b.t)}<span>${b.ser===1?'1 round':b.ser+' series'}</span></h4>${b.items.map(i=>exRow(i,b.ser)).join('')}</div>`).join('')}
   ${s.run?`<div class="blk cond"><h4>Conditioning<span>${RUNS[s.run].m} min · RPE ${RUNS[s.run].rpe}</span></h4><div class="ex"><span class="nm">${esc(RUNS[s.run].n)}</span><span class="ds"></span><span class="src">${esc(RUNS[s.run].s)}</span></div></div>`:''}</div></div>`;
 }
 function text(days){return days.map(d=>{if(!d.s)return`${d.label}: Rest`;
@@ -484,7 +555,7 @@ document.getElementById('survey').addEventListener('submit',e=>e.preventDefault(
 const le=document.getElementById('le'),lp=document.getElementById('lp');
 le.innerHTML+=Object.keys(EQ).map(k=>`<option value="${k}">${EQ[k]}</option>`).join('');
 lp.innerHTML+=Object.keys(AREA).map(k=>`<option value="${k}">Protects ${AREA[k].toLowerCase()}</option>`).join('');
-const RN={L:'Lower body',U:'Upper body',C:'Core',T:'Total body',R:'Run'};
+const RN={L:'Lower body',U:'Upper body',C:'Core',T:'Total body',S:'Stretch & yoga',R:'Run'};
 function drawLib(){
   const q=document.getElementById('lq').value.trim().toLowerCase(),r=document.getElementById('lr').value,e=le.value,p=lp.value;
   const items=[...Object.values(X).map(x=>({t:x.n,r:x.r,d:x.d,s:x.s,e:x.e,p:x.p,l:x.l})),...Object.values(RUNS).map(x=>({t:x.n,r:'R',d:x.m+' min · RPE '+x.rpe,s:x.s,e:['field'],p:[],l:x.l}))];
