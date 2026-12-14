@@ -29,6 +29,8 @@ Everything else sits under **Fine-tune**, with sensible defaults and a one-line 
 
 A second tab searches the full library of 100+ exercises and runs by text, body region (including stretch & yoga), equipment or the area an exercise protects.
 
+A third tab, **Research**, lists 18 studies behind the sessions (Nordics, Copenhagens, FIFA 11+, match-day load, in-season strength, tapering, plyometrics, intervals, repeated sprints and recovery). Each card gives a one-line takeaway, the exercises it backs, and links: a free PDF or full text where one exists, otherwise the abstract, plus the DOI.
+
 ## Running it
 
 It is a single self-contained HTML file with no build step and no dependencies beyond Google Fonts. Open `index.html` in a browser, or serve the folder with any static host (for example GitHub Pages).
