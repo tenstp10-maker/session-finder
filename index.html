@@ -30,14 +30,14 @@ button{font:inherit;color:inherit}
 .top .row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto}
 .top h1{font-size:clamp(32px,5vw,46px)}
 .top p{margin:4px 0 0;color:#b9c6da;font-size:15px}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs button{background:transparent;border:0;border-radius:8px 8px 0 0;padding:10px 16px;min-height:44px;color:#c9d4e6;font-weight:600;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
 <header class="top">
   <div class="row">
     <div><h1>Session Finder</h1><p>Answer the survey, get the session, built from your team's training packets.</p></div>
-    <div class="tabs" role="tablist"><button id="tab-plan" role="tab" aria-selected="true">Plan builder</button><button id="tab-lib" role="tab" aria-selected="false">Search library</button></div>
+    <div class="tabs" role="tablist"><button id="tab-plan" role="tab" aria-selected="true">Plan builder</button><button id="tab-lib" role="tab" aria-selected="false">Search library</button><button id="tab-res" role="tab" aria-selected="false">Research</button></div>
   </div>
 </header>
 
@@ -157,6 +157,39 @@ button{font:inherit;color:inherit}
     </div>
     <p class="k" id="lcount" style="margin:0;color:var(--mute);font-size:14px"></p>
     <div class="libgrid" id="lgrid"></div>
+  </div>
+</main>
+
+<style>
+.res{display:flex;flex-direction:column;gap:14px}
+.res .intro{margin:0;color:var(--mute);max-width:70ch}
+.res .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.res input[type=search]{flex:1 1 260px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px}
+.rgrp h3{font-size:24px;margin:8px 0 8px;padding-bottom:4px;border-bottom:3px solid var(--red);display:inline-block}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.paper{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.paper .cite{font-size:13px;color:var(--mute)}
+.paper .t{font-weight:600;font-size:17px;line-height:1.3}
+.paper .find{font-size:15px}
+.paper .find b{color:var(--red)}
+.paper .use{font-size:13px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.paper .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.paper .links a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.paper .links a.pdf{background:var(--red);border-color:var(--red);color:#fff}
+.paper .links a.full{background:var(--blue);border-color:var(--blue);color:#fff}
+.acc{font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600}
+.acc.free{background:var(--turf2);color:var(--turf)}
+.acc.abs{background:var(--warn);color:var(--warnk)}
+.uselink{border:0;background:var(--blue2);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--ink)}
+</style>
+<main class="wrap" id="view-res" hidden>
+  <div class="res">
+    <h2 style="font-size:34px">Research behind the sessions</h2>
+    <p class="intro">The studies that support the exercises, runs and weekly structure in this tool. <b>Free</b> papers open the full text or PDF. <b>Abstract</b> papers sit behind a journal paywall: the DOI link always goes to the official version, and a school or club library can usually get you the PDF.</p>
+    <div class="bar"><input type="search" id="rq" placeholder="Search papers… e.g. nordic, groin, sprint, taper" aria-label="Search papers">
+      <div class="chips" id="rfree"><button type="button" class="chip sm" data-v="free" aria-pressed="false">Free full text only</button></div></div>
+    <p id="rcount" style="margin:0;color:var(--mute);font-size:14px"></p>
+    <div id="rbody"></div>
   </div>
 </main>
 
@@ -564,10 +597,52 @@ function drawLib(){
   document.getElementById('lgrid').innerHTML=f.map(i=>`<div class="li"><span class="k">${RN[i.r]} · ${esc(i.s)}</span><span class="t">${esc(i.t)}</span><span>${esc(i.d)}</span><span>${(i.e.length?i.e:['bw']).map(k=>`<span class="pill">${esc(EQ[k])}</span>`).join('')}${i.p.map(a=>`<span class="pill">Protects ${esc(AREA[a].toLowerCase())}</span>`).join('')}</span></div>`).join('')||'<p>No matches. Try fewer filters.</p>';
 }
 ['lq','lr','le','lp'].forEach(id=>document.getElementById(id).addEventListener('input',drawLib));
-function tab(lib){document.getElementById('view-plan').hidden=lib;document.getElementById('view-lib').hidden=!lib;
-  document.getElementById('tab-plan').setAttribute('aria-selected',!lib);document.getElementById('tab-lib').setAttribute('aria-selected',lib);if(lib)drawLib()}
-document.getElementById('tab-plan').onclick=()=>tab(false);
-document.getElementById('tab-lib').onclick=()=>tab(true);
+/* research */
+const RES=[
+ {g:'Injury prevention',t:'Including the Nordic hamstring exercise in injury prevention programmes halves the rate of hamstring injuries',a:'van Dyk, Behan & Whiteley',y:2019,j:'Br J Sports Med 53:1362–1370',f:'Meta-analysis of 8,459 athletes: programmes that include Nordics cut hamstring injuries by <b>up to 51%</b>.',u:['nordic'],free:1,full:'https://bjsm.bmj.com/content/early/2019/02/26/bjsports-2018-100045.long',doi:'10.1136/bjsports-2018-100045'},
+ {g:'Injury prevention',t:'Preventive effect of eccentric training on acute hamstring injuries in men’s soccer',a:'Petersen, Thorborg, Nielsen et al.',y:2011,j:'Am J Sports Med 39:2296–2303',f:'942 Danish players. The Nordic group had 15 hamstring injuries vs 52 in controls, and far fewer repeat injuries.',u:['nordic'],abs:'https://pubmed.ncbi.nlm.nih.gov/21825112/',doi:'10.1177/0363546511419277'},
+ {g:'Injury prevention',t:'The Adductor Strengthening Programme prevents groin problems among male football players',a:'Harøy, Clarsen, Wiger et al.',y:2019,j:'Br J Sports Med 53:150–157',f:'One exercise (the Copenhagen adduction), 3×/week preseason and 1×/week in-season: <b>41% lower risk</b> of groin problems.',u:['copen'],abs:'https://bjsm.bmj.com/content/53/3/150',doi:'10.1136/bjsports-2017-098937'},
+ {g:'Injury prevention',t:'Comprehensive warm-up programme to prevent injuries in young female footballers (FIFA 11+)',a:'Soligard, Myklebust, Steffen et al.',y:2008,j:'BMJ 337:a2469',f:'1,892 players aged 13–17. A 20-minute warm-up lowered overall, overuse and severe injuries.',u:['primer'],free:1,full:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961/',doi:'10.1136/bmj.a2469'},
+ {g:'Injury prevention',t:'Effect of the FIFA 11 and 11+ programmes on the overall injury rate in football: meta-analysis',a:'Thorborg, Krommes, Esteve et al.',y:2017,j:'Br J Sports Med 51:562–571',f:'Pooled trials: the 11+ warm-up reduced football injuries by about <b>39%</b>.',u:['primer'],abs:'https://pubmed.ncbi.nlm.nih.gov/28087568/',doi:'10.1136/bjsports-2016-097066'},
+ {g:'Training load & the game week',t:'The training–injury prevention paradox: should athletes be training smarter and harder?',a:'Gabbett',y:2016,j:'Br J Sports Med 50:273–280',f:'Players used to high, steadily built loads get hurt less. Spikes and under-training both raise risk.',u:[],free:1,full:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4789704/',doi:'10.1136/bjsports-2015-095788'},
+ {g:'Training load & the game week',t:'Seasonal training-load quantification in elite English Premier League soccer players',a:'Malone, Di Michele, Morgans et al.',y:2015,j:'Int J Sports Physiol Perform 10:489–497',f:'GPS and heart-rate data from a Premier League club. Load dropped clearly on MD-1, the model behind this tool’s MD days.',u:['MD'],free:1,pdf:'https://researchonline.ljmu.ac.uk/id/eprint/3340/3/TrainingLoadStudy-IJSPPv1.7.pdf',doi:'10.1123/ijspp.2014-0352'},
+ {g:'Training load & the game week',t:'Effects of in-season strength maintenance training frequency in professional soccer players',a:'Rønnestad, Nymark & Raastad',y:2011,j:'J Strength Cond Res 25:2653–2660',f:'One lift a week in-season kept preseason strength and 40 m sprint gains. One every other week lost them.',u:['maintain'],free:1,pdf:'https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1',doi:'10.1519/JSC.0b013e31822dcd96'},
+ {g:'Training load & the game week',t:'Effects of tapering on performance: a meta-analysis',a:'Bosquet, Montpetit, Arvisais & Mujika',y:2007,j:'Med Sci Sports Exerc 39:1358–1365',f:'Best results came from a ~2-week taper cutting volume 41–60% while keeping intensity, the logic of the week-4 deload.',u:['deload'],abs:'https://pubmed.ncbi.nlm.nih.gov/17762369/',doi:'10.1249/mss.0b013e31806010e0'},
+ {g:'Strength & power',t:'Strength training in soccer with a specific focus on highly trained players',a:'Silva, Nassis & Rebelo',y:2015,j:'Sports Med – Open 1:17',f:'Heavy lifting beat moderate hypertrophy work, and two sessions a week were enough to raise force and power.',u:['lower','upper'],free:1,full:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5005570/',pdf:'https://sportsmedicine-open.springeropen.com/track/pdf/10.1186/s40798-015-0006-z',doi:'10.1186/s40798-015-0006-z'},
+ {g:'Strength & power',t:'Factors modulating post-activation potentiation of jump, sprint, throw and ballistic performance',a:'Seitz & Haff',y:2016,j:'Sports Med 46:231–240',f:'A heavy set before an explosive one gives a moderate sprint boost and small jump boost. Stronger lifters benefit more.',u:['power'],abs:'https://pubmed.ncbi.nlm.nih.gov/26508319/',doi:'10.1007/s40279-015-0415-7'},
+ {g:'Strength & power',t:'Effects of complex training on sprint, jump and change of direction ability of soccer players',a:'Thapa, Lum, Moran & Ramirez-Campillo',y:2021,j:'Front Psychol 11:627869',f:'Pairing lifts with plyos improved sprint, jump and cutting in 14–23-year-old players, best at 8+ weeks.',u:['power'],free:1,full:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7862112/',doi:'10.3389/fpsyg.2020.627869'},
+ {g:'Strength & power',t:'Effects of plyometric jump training on jump and sprint performance in young male soccer players',a:'Ramirez-Campillo, Castillo, Raya-González et al.',y:2020,j:'Sports Med 50:2125–2143',f:'Added to normal practice, plyometrics improved both jumping and sprinting in youth players.',u:['squatjump','pogos'],free:1,pdf:'https://core.ac.uk/download/328692916.pdf',doi:'10.1007/s40279-020-01337-1'},
+ {g:'Speed & conditioning',t:'Straight sprinting is the most frequent action in goal situations in professional football',a:'Faude, Koch & Meyer',y:2012,j:'J Sports Sci 30:625–631',f:'Video of 360 Bundesliga goals: a straight sprint came before <b>45%</b> of them, so linear speed matters.',u:['hksprint','accel'],abs:'https://doi.org/10.1080/02640414.2012.665940',doi:'10.1080/02640414.2012.665940'},
+ {g:'Speed & conditioning',t:'Aerobic endurance training improves soccer performance',a:'Helgerud, Engen, Wisløff & Hoff',y:2001,j:'Med Sci Sports Exerc 33:1925–1931',f:'4×4 min at 90–95% max HR, twice a week for 8 weeks: more distance, sprints and touches in matches.',u:['ap'],abs:'https://pubmed.ncbi.nlm.nih.gov/11689745/',doi:'10.1097/00005768-200111000-00019'},
+ {g:'Speed & conditioning',t:'High-intensity interval training, solutions to the programming puzzle. Part I',a:'Buchheit & Laursen',y:2013,j:'Sports Med 43:313–338',f:'How to set interval length, intensity and rest to hit the heart and lungs hard. Part II covers muscle load.',u:['hiit','vh'],abs:'https://pubmed.ncbi.nlm.nih.gov/23539308/',doi:'10.1007/s40279-013-0029-x',x:[['Part II','https://doi.org/10.1007/s40279-013-0066-5']]},
+ {g:'Speed & conditioning',t:'Repeated-sprint ability – Part II: recommendations for training',a:'Bishop, Girard & Mendez-Villanueva',y:2011,j:'Sports Med 41:741–756',f:'Repeated sprints plus intervals that build aerobic fitness and fatigue tolerance both improve repeat-sprint ability.',u:['rsam','rsas'],abs:'https://pubmed.ncbi.nlm.nih.gov/21846163/',doi:'10.2165/11590560-000000000-00000'},
+ {g:'Recovery',t:'Recovery in soccer: Part I – post-match fatigue and time course of recovery',a:'Nédélec, McCall, Carling et al.',y:2012,j:'Sports Med 42:997–1015',f:'Full recovery can take over 72 hours, which is why MD+1 is easy and congested weeks lean on stability work.',u:['recov'],free:1,full:'https://hal-insep.archives-ouvertes.fr/hal-01660950',doi:'10.2165/11635270-000000000-00000',x:[['Part II','https://doi.org/10.1007/s40279-012-0002-0']]}
+];
+const UL={nordic:'Nordics',copen:'Copenhagens',primer:'Primer / Readiness',MD:'Game-week MD days',maintain:'“Stay strong” goal',deload:'Week-4 deload',lower:'Lower Strength',upper:'Upper Strength',power:'Speed & Power Contrast',squatjump:'Squat Jumps',pogos:'Pogos',hksprint:'Half-kneeling sprints',accel:'10yd acceleration',ap:'Aerobic Power runs',hiit:'HIIT shuttles',vh:'1-min very hard runs',rsam:'Repeated Sprint runs',rsas:'Repeated Sprint shuttles',recov:'Recovery: Stretch & Yoga'};
+const USEQ={nordic:'nordic',copen:'copen',squatjump:'squat jump',pogos:'pogos',hksprint:'half-kneeling',accel:'acceleration',ap:'aerobic power',hiit:'hiit',vh:'very hard',rsam:'repeated sprint',rsas:'repeated sprint'};
+let rfree=false;
+function drawRes(){
+  const q=document.getElementById('rq').value.trim().toLowerCase();
+  const f=RES.filter(p=>(!rfree||p.free)&&(!q||(p.t+' '+p.a+' '+p.j+' '+p.f+' '+p.g+' '+p.u.map(k=>UL[k]).join(' ')).toLowerCase().includes(q)));
+  document.getElementById('rcount').textContent=f.length+' of '+RES.length+' papers';
+  const groups=[...new Set(RES.map(p=>p.g))];
+  document.getElementById('rbody').innerHTML=groups.map(g=>{const ps=f.filter(p=>p.g===g);if(!ps.length)return'';
+    return`<section class="rgrp"><h3>${esc(g)}</h3><div class="rlist">${ps.map(p=>`<article class="paper">
+      <span class="cite">${esc(p.a)} · ${p.y} · <i>${esc(p.j)}</i> <span class="acc ${p.free?'free':'abs'}">${p.free?'Free':'Abstract'}</span></span>
+      <span class="t">${esc(p.t)}</span>
+      <span class="find">${p.f}</span>
+      ${p.u.length?`<span class="use">Backs: ${p.u.map(k=>USEQ[k]?`<button type="button" class="uselink" data-q="${USEQ[k]}">${esc(UL[k])}</button>`:`<span class="pill">${esc(UL[k])}</span>`).join('')}</span>`:''}
+      <span class="links">${p.pdf?`<a class="pdf" href="${p.pdf}" target="_blank" rel="noopener">PDF</a>`:''}${p.full?`<a class="full" href="${p.full}" target="_blank" rel="noopener">Full text</a>`:''}${p.abs?`<a href="${p.abs}" target="_blank" rel="noopener">Abstract</a>`:''}<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">DOI</a>${(p.x||[]).map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}</span>
+    </article>`).join('')}</div></section>`}).join('')||'<p>No matches. Try another word.</p>';
+  document.querySelectorAll('#rbody .uselink').forEach(b=>b.onclick=()=>{document.getElementById('lq').value=b.dataset.q;tab('lib')});
+}
+document.getElementById('rq').addEventListener('input',drawRes);
+document.querySelector('#rfree button').onclick=e=>{rfree=!rfree;e.currentTarget.setAttribute('aria-pressed',rfree);drawRes()};
+function tab(v){['plan','lib','res'].forEach(k=>{document.getElementById('view-'+k).hidden=k!==v;document.getElementById('tab-'+k).setAttribute('aria-selected',k===v)});
+  if(v==='lib')drawLib();if(v==='res')drawRes();window.scrollTo(0,0)}
+document.getElementById('tab-plan').onclick=()=>tab('plan');
+document.getElementById('tab-lib').onclick=()=>tab('lib');
+document.getElementById('tab-res').onclick=()=>tab('res');
 drawSurvey();drawOut();
 }
 }
